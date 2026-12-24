@@ -1,0 +1,45 @@
+{
+  "entity": {
+    "sensor": {
+      "status": {
+        "default": "mdi:fridge-outline",
+        "state": {
+          "ok": "mdi:snowflake-check",
+          "watch": "mdi:snowflake-alert",
+          "warm": "mdi:fridge-alert",
+          "critical": "mdi:food-off",
+          "no_data": "mdi:fridge-off-outline"
+        }
+      },
+      "trend": {
+        "default": "mdi:chart-line-variant"
+      },
+      "time_over": {
+        "default": "mdi:timer-alert-outline"
+      },
+      "peak": {
+        "default": "mdi:thermometer-chevron-up"
+      }
+    },
+    "binary_sensor": {
+      "too_warm": {
+        "default": "mdi:fridge-outline",
+        "state": {
+          "on": "mdi:fridge-alert"
+        }
+      },
+      "sensor_silent": {
+        "default": "mdi:access-point",
+        "state": {
+          "on": "mdi:access-point-off"
+        }
+      },
+      "door_left_open": {
+        "default": "mdi:door-closed",
+        "state": {
+          "on": "mdi:door-open"
+        }
+      }
+    }
+  }
+}

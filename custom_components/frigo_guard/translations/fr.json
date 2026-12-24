@@ -1,0 +1,118 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Ajouter un frigo ou un congélateur",
+        "description": "Choisis le capteur de température placé dans l'appareil.",
+        "data": {
+          "name": "Nom",
+          "kind": "Type d'appareil",
+          "temperature_sensor": "Capteur de température",
+          "door_sensor": "Capteur de porte (facultatif)"
+        },
+        "data_description": {
+          "door_sensor": "Ajoute une alerte quand la porte reste ouverte."
+        }
+      },
+      "thresholds": {
+        "title": "Seuils",
+        "description": "Les valeurs proposées conviennent à la plupart des appareils.",
+        "data": {
+          "warn_temperature": "À surveiller au-dessus de",
+          "danger_temperature": "Trop chaud à partir de",
+          "delay_minutes": "Délai avant alerte",
+          "critical_hours": "Critique après",
+          "silent_hours": "Capteur muet après",
+          "door_minutes": "Porte oubliée après"
+        },
+        "data_description": {
+          "warn_temperature": "Un frigo devrait rester vers 4 °C, un congélateur vers -18 °C.",
+          "danger_temperature": "Doit être plus haut que le premier seuil.",
+          "delay_minutes": "Évite les fausses alertes quand on ouvre la porte ou qu'on range les courses.",
+          "critical_hours": "Temps passé « trop chaud » avant l'état critique.",
+          "silent_hours": "Sans nouvelle du capteur pendant ce temps, l'état passe à « Pas de mesure ».",
+          "door_minutes": "Utilisé seulement avec un capteur de porte."
+        }
+      }
+    },
+    "error": {
+      "danger_below_warn": "Ce seuil doit être plus haut que « À surveiller ».",
+      "critical_below_delay": "Doit être au moins aussi long que le délai avant alerte."
+    },
+    "abort": {
+      "already_configured": "Ce capteur est déjà surveillé."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Réglages",
+        "data": {
+          "temperature_sensor": "Capteur de température",
+          "door_sensor": "Capteur de porte (facultatif)",
+          "warn_temperature": "À surveiller au-dessus de",
+          "danger_temperature": "Trop chaud à partir de",
+          "delay_minutes": "Délai avant alerte",
+          "critical_hours": "Critique après",
+          "silent_hours": "Capteur muet après",
+          "door_minutes": "Porte oubliée après"
+        },
+        "data_description": {
+          "door_sensor": "Ajoute une alerte quand la porte reste ouverte.",
+          "warn_temperature": "Un frigo devrait rester vers 4 °C, un congélateur vers -18 °C.",
+          "danger_temperature": "Doit être plus haut que le premier seuil.",
+          "delay_minutes": "Évite les fausses alertes quand on ouvre la porte ou qu'on range les courses.",
+          "critical_hours": "Temps passé « trop chaud » avant l'état critique.",
+          "silent_hours": "Sans nouvelle du capteur pendant ce temps, l'état passe à « Pas de mesure ».",
+          "door_minutes": "Utilisé seulement avec un capteur de porte."
+        }
+      }
+    },
+    "error": {
+      "danger_below_warn": "Ce seuil doit être plus haut que « À surveiller ».",
+      "critical_below_delay": "Doit être au moins aussi long que le délai avant alerte."
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "fridge": "Réfrigérateur",
+        "freezer": "Congélateur"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "État",
+        "state": {
+          "ok": "OK",
+          "watch": "À surveiller",
+          "warm": "Trop chaud",
+          "critical": "Critique",
+          "no_data": "Pas de mesure"
+        }
+      },
+      "trend": {
+        "name": "Tendance"
+      },
+      "time_over": {
+        "name": "Temps au-dessus du seuil"
+      },
+      "peak": {
+        "name": "Température maximale atteinte"
+      }
+    },
+    "binary_sensor": {
+      "too_warm": {
+        "name": "Trop chaud"
+      },
+      "sensor_silent": {
+        "name": "Capteur muet"
+      },
+      "door_left_open": {
+        "name": "Porte oubliée"
+      }
+    }
+  }
+}

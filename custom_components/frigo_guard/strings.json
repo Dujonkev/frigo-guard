@@ -1,0 +1,118 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a fridge or freezer",
+        "description": "Pick the temperature sensor placed inside the appliance.",
+        "data": {
+          "name": "Name",
+          "kind": "Appliance type",
+          "temperature_sensor": "Temperature sensor",
+          "door_sensor": "Door sensor (optional)"
+        },
+        "data_description": {
+          "door_sensor": "Adds an alert when the door is left open."
+        }
+      },
+      "thresholds": {
+        "title": "Thresholds",
+        "description": "The suggested values suit most appliances.",
+        "data": {
+          "warn_temperature": "Watch above",
+          "danger_temperature": "Too warm from",
+          "delay_minutes": "Delay before alert",
+          "critical_hours": "Critical after",
+          "silent_hours": "Sensor silent after",
+          "door_minutes": "Door left open after"
+        },
+        "data_description": {
+          "warn_temperature": "A fridge should stay around 4 °C, a freezer around -18 °C.",
+          "danger_temperature": "Must be higher than the first threshold.",
+          "delay_minutes": "Avoids false alerts when the door is opened or groceries are put away.",
+          "critical_hours": "Time spent too warm before the critical status.",
+          "silent_hours": "With no news from the sensor for this long, the status becomes \"No reading\".",
+          "door_minutes": "Only used with a door sensor."
+        }
+      }
+    },
+    "error": {
+      "danger_below_warn": "This threshold must be higher than \"Watch above\".",
+      "critical_below_delay": "Must be at least as long as the delay before alert."
+    },
+    "abort": {
+      "already_configured": "This sensor is already monitored."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Settings",
+        "data": {
+          "temperature_sensor": "Temperature sensor",
+          "door_sensor": "Door sensor (optional)",
+          "warn_temperature": "Watch above",
+          "danger_temperature": "Too warm from",
+          "delay_minutes": "Delay before alert",
+          "critical_hours": "Critical after",
+          "silent_hours": "Sensor silent after",
+          "door_minutes": "Door left open after"
+        },
+        "data_description": {
+          "door_sensor": "Adds an alert when the door is left open.",
+          "warn_temperature": "A fridge should stay around 4 °C, a freezer around -18 °C.",
+          "danger_temperature": "Must be higher than the first threshold.",
+          "delay_minutes": "Avoids false alerts when the door is opened or groceries are put away.",
+          "critical_hours": "Time spent too warm before the critical status.",
+          "silent_hours": "With no news from the sensor for this long, the status becomes \"No reading\".",
+          "door_minutes": "Only used with a door sensor."
+        }
+      }
+    },
+    "error": {
+      "danger_below_warn": "This threshold must be higher than \"Watch above\".",
+      "critical_below_delay": "Must be at least as long as the delay before alert."
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "fridge": "Fridge",
+        "freezer": "Freezer"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "ok": "OK",
+          "watch": "Watch",
+          "warm": "Too warm",
+          "critical": "Critical",
+          "no_data": "No reading"
+        }
+      },
+      "trend": {
+        "name": "Trend"
+      },
+      "time_over": {
+        "name": "Time above threshold"
+      },
+      "peak": {
+        "name": "Highest temperature reached"
+      }
+    },
+    "binary_sensor": {
+      "too_warm": {
+        "name": "Too warm"
+      },
+      "sensor_silent": {
+        "name": "Sensor silent"
+      },
+      "door_left_open": {
+        "name": "Door left open"
+      }
+    }
+  }
+}

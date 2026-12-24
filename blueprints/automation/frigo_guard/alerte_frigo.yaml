@@ -1,0 +1,52 @@
+blueprint:
+  name: "Frigo Guard : alerte frigo ou congélateur"
+  description: >-
+    Prévient quand l'appareil devient trop chaud, passe en état critique,
+    puis quand il est revenu à la normale.
+  domain: automation
+  source_url: https://github.com/Dujonkev/frigo-guard/blob/main/blueprints/automation/frigo_guard/alerte_frigo.yaml
+  input:
+    etat:
+      name: Capteur « État »
+      description: Le capteur d'état créé par Frigo Guard.
+      selector:
+        entity:
+          filter:
+            integration: frigo_guard
+            domain: sensor
+            device_class: enum
+    actions:
+      name: Actions
+      description: "Variables disponibles : {{ titre }} et {{ message }}."
+      selector:
+        action: {}
+
+mode: queued
+max: 5
+
+triggers:
+  - trigger: state
+    entity_id: !input etat
+    to: ["warm", "critical"]
+  - trigger: state
+    entity_id: !input etat
+    from: ["warm", "critical"]
+    to: "ok"
+
+variables:
+  etat: !input etat
+  nom: "{{ device_attr(etat, 'name_by_user') or device_attr(etat, 'name') }}"
+  temperature: "{{ state_attr(etat, 'temperature') }}"
+  titre: >-
+    {{ {'warm': '⚠️ ' ~ nom ~ ' trop chaud', 'critical': '🚨 ' ~ nom ~ ' : état critique'}
+    .get(trigger.to_state.state, '✅ ' ~ nom ~ ' de nouveau au froid') }}
+  message: >-
+    {% if trigger.to_state.state == 'critical' %}
+    {{ temperature }} °C, trop chaud depuis longtemps. Vérifie les aliments fragiles.
+    {% elif trigger.to_state.state == 'warm' %}
+    {{ temperature }} °C. Vérifie la porte et le thermostat.
+    {% else %}
+    {{ temperature }} °C.
+    {% endif %}
+
+actions: !input actions
