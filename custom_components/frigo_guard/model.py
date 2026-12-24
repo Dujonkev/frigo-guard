@@ -13,6 +13,15 @@ TREND_WINDOW = timedelta(minutes=90)
 TREND_MIN_SPAN = timedelta(minutes=15)
 
 
+class Advice(StrEnum):
+    """Réglage du thermostat, d'après la moyenne sur 24 h."""
+
+    LEARNING = "learning"
+    TOO_COLD = "too_cold"
+    GOOD = "good"
+    TOO_WARM = "too_warm"
+
+
 class Status(StrEnum):
     """État de l'appareil, du meilleur au pire."""
 
@@ -20,6 +29,7 @@ class Status(StrEnum):
     WATCH = "watch"
     WARM = "warm"
     CRITICAL = "critical"
+    PAUSED = "paused"
     NO_DATA = "no_data"
 
 
@@ -32,6 +42,64 @@ class Settings:
     delay: timedelta
     critical: timedelta
     silent: timedelta
+    too_cold: float = 1.0
+
+
+@dataclass(slots=True)
+class DayHistory:
+    """Moyennes par heure sur les dernières 24 heures, pondérées par le temps."""
+
+    # heure (ISO, UTC) -> [somme température x minutes, minutes, minimum, maximum]
+    hours: dict[str, list[float]] = field(default_factory=dict)
+    _last: datetime | None = None
+
+    def add(self, temperature: float, now: datetime) -> None:
+        """Ajoute le temps passé à cette température depuis le dernier appel."""
+        elapsed = (now - self._last).total_seconds() / 60 if self._last else 0
+        self._last = now
+        oldest = (now - timedelta(hours=24)).isoformat()
+        self.hours = {hour: data for hour, data in self.hours.items() if hour > oldest}
+        # Un trou (redémarrage, veille) n'est pas compté.
+        if not 0 < elapsed <= 5:
+            return
+        hour = now.replace(minute=0, second=0, microsecond=0).isoformat()
+        data = self.hours.setdefault(hour, [0.0, 0.0, temperature, temperature])
+        data[0] += temperature * elapsed
+        data[1] += elapsed
+        data[2] = min(data[2], temperature)
+        data[3] = max(data[3], temperature)
+
+    def pause(self) -> None:
+        """Le capteur ne donne plus rien : le temps qui passe ne compte pas."""
+        self._last = None
+
+    @property
+    def minutes(self) -> float:
+        """Temps réellement mesuré."""
+        return sum(data[1] for data in self.hours.values())
+
+    @property
+    def average(self) -> float | None:
+        """Moyenne, à partir d'une heure de mesures."""
+        minutes = self.minutes
+        if minutes < 60:
+            return None
+        return round(sum(data[0] for data in self.hours.values()) / minutes, 1)
+
+    @property
+    def low(self) -> float | None:
+        """Minimum sur 24 h."""
+        return min((data[2] for data in self.hours.values()), default=None)
+
+    @property
+    def high(self) -> float | None:
+        """Maximum sur 24 h."""
+        return max((data[3] for data in self.hours.values()), default=None)
+
+    @property
+    def curve(self) -> list[list[Any]]:
+        """Une moyenne par heure, pour la carte."""
+        return [[hour, round(data[0] / data[1], 1)] for hour, data in sorted(self.hours.items())]
 
 
 @dataclass(slots=True)
@@ -45,17 +113,26 @@ class ColdModel:
     danger_since: datetime | None = None
     peak: float | None = None
     samples: deque[tuple[datetime, float]] = field(default_factory=deque)
+    cold_since: datetime | None = None
+    alerted: bool = False
+    last_incident: dict[str, Any] | None = None
+    paused_until: datetime | None = None
+    history: DayHistory = field(default_factory=lambda: DayHistory())
 
     def update(self, temperature: float | None, reported: datetime | None, now: datetime) -> Status:
         """Prend en compte le dernier relevé connu et renvoie le nouvel état."""
         if temperature is None or reported is None or now - reported >= self.settings.silent:
             # Les débuts d'épisode sont gardés : un capteur muet ne prouve pas que le froid est revenu.
             self.temperature = None
+            self.history.pause()
             self.status = Status.NO_DATA
             return self.status
 
         self.temperature = temperature
         self._add_sample(temperature, reported)
+        self.history.add(temperature, now)
+        self.cold_since = (self.cold_since or reported) if temperature <= 0 else None
+        was_over = self.over_since
         self.over_since = self._since(
             self.over_since, temperature > self.settings.warn, self.settings.warn, reported
         )
@@ -63,10 +140,25 @@ class ColdModel:
             self.danger_since, temperature >= self.settings.danger, self.settings.danger, reported
         )
         if self.over_since is None:
+            if was_over and self.alerted:
+                self.last_incident = {
+                    "start": was_over.isoformat(),
+                    "end": reported.isoformat(),
+                    "peak": self.peak,
+                }
+            self.alerted = False
             self.peak = None
         else:
             self.peak = temperature if self.peak is None else max(self.peak, temperature)
         self.status = self._compute(now)
+        if self.status in (Status.WARM, Status.CRITICAL):
+            self.alerted = True
+        # La pause fait taire les alertes simples, jamais l'état critique.
+        if self.paused_until is not None:
+            if now >= self.paused_until:
+                self.paused_until = None
+            elif self.status in (Status.WATCH, Status.WARM):
+                self.status = Status.PAUSED
         return self.status
 
     def _since(
@@ -114,6 +206,31 @@ class ColdModel:
         )
         return round(slope, 1) + 0.0
 
+    @property
+    def minutes_to_danger(self) -> int | None:
+        """Minutes avant « trop chaud » si le réchauffement continue pareil."""
+        trend = self.trend
+        if trend is None or self.temperature is None or trend < 0.3:
+            return None
+        left = (self.settings.danger - self.temperature) / trend * 60
+        return round(left) if 0 < left <= 24 * 60 else None
+
+    def freeze_risk(self, now: datetime) -> bool | None:
+        """Vrai si un frigo reste à 0 °C ou moins ; None sans mesure."""
+        if self.temperature is None:
+            return None
+        return self.cold_since is not None and now - self.cold_since >= self.settings.delay
+
+    @property
+    def advice(self) -> Advice:
+        """Conseil de réglage, après une demi-journée de mesures."""
+        average = self.history.average
+        if average is None or self.history.minutes < 12 * 60:
+            return Advice.LEARNING
+        if average > self.settings.warn:
+            return Advice.TOO_WARM
+        return Advice.TOO_COLD if average < self.settings.too_cold else Advice.GOOD
+
     def minutes_over(self, now: datetime) -> int:
         """Minutes passées au-dessus du seuil « à surveiller »."""
         if self.over_since is None:
@@ -126,11 +243,16 @@ class ColdModel:
             "over_since": self.over_since.isoformat() if self.over_since else None,
             "danger_since": self.danger_since.isoformat() if self.danger_since else None,
             "peak": self.peak,
+            "alerted": self.alerted,
+            "last_incident": self.last_incident,
+            "paused_until": self.paused_until.isoformat() if self.paused_until else None,
         }
 
     def load(self, data: dict[str, Any]) -> None:
         """Reprend l'épisode enregistré."""
-        for key in ("over_since", "danger_since"):
+        for key in ("over_since", "danger_since", "paused_until"):
             value = data.get(key)
             setattr(self, key, datetime.fromisoformat(value) if value else None)
         self.peak = data.get("peak")
+        self.alerted = data.get("alerted", False)
+        self.last_incident = data.get("last_incident")

@@ -20,6 +20,7 @@ class FrigoGuardEntity(Entity):
         entry = monitor.entry
         self._attr_translation_key = key
         self._attr_unique_id = f"{entry.entry_id}_{key}"
+        monitor.unique_ids.add(self._attr_unique_id)
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,

@@ -1,6 +1,10 @@
 {
   "domain": "frigo_guard",
   "name": "Frigo Guard",
+  "after_dependencies": [
+    "frontend",
+    "http"
+  ],
   "codeowners": [
     "@Dujonkev"
   ],
@@ -12,5 +16,5 @@
   "loggers": [
     "custom_components.frigo_guard"
   ],
-  "version": "1.0.0"
+  "version": "1.1.0"
 }

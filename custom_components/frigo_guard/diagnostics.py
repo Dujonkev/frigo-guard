@@ -22,5 +22,8 @@ async def async_get_config_entry_diagnostics(
         "trend": model.trend,
         "last_report": monitor.last_report.isoformat() if monitor.last_report else None,
         "episode": model.dump(),
+        "humidity_sensor": monitor.humidity_sensor,
+        "batteries": {name: battery.kind for name, battery in monitor.batteries.items()},
+        "history": model.history.curve,
         "samples": [[when.isoformat(), value] for when, value in model.samples],
     }

@@ -11,18 +11,26 @@ from homeassistant.helpers import selector
 import voluptuous as vol
 
 from .const import (
+    CONF_BATTERY,
+    CONF_BATTERY_MIN,
     CONF_CRITICAL,
     CONF_DANGER,
     CONF_DELAY,
     CONF_DOOR,
     CONF_DOOR_DELAY,
+    CONF_HUMIDITY,
+    CONF_HUMIDITY_MAX,
     CONF_KIND,
+    CONF_PAUSE,
     CONF_SENSOR,
     CONF_SILENT,
     CONF_WARN,
+    DEFAULT_BATTERY_MIN,
     DEFAULT_CRITICAL,
     DEFAULT_DELAY,
     DEFAULT_DOOR_DELAY,
+    DEFAULT_HUMIDITY_MAX,
+    DEFAULT_PAUSE,
     DEFAULT_SILENT,
     DEFAULT_THRESHOLDS,
     DOMAIN,
@@ -53,6 +61,12 @@ def _source_fields() -> dict[vol.Marker, Any]:
                 domain="binary_sensor", device_class=["door", "opening", "window", "garage_door"]
             )
         ),
+        vol.Optional(CONF_HUMIDITY): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor", device_class="humidity")
+        ),
+        vol.Optional(CONF_BATTERY): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain=["sensor", "binary_sensor"])
+        ),
     }
 
 
@@ -64,7 +78,17 @@ def _threshold_fields() -> dict[vol.Marker, Any]:
         vol.Required(CONF_CRITICAL): _number(0.5, 24, 0.5, "h"),
         vol.Required(CONF_SILENT): _number(1, 48, 1, "h"),
         vol.Required(CONF_DOOR_DELAY): _number(1, 60, 1, "min"),
+        vol.Required(CONF_PAUSE): _number(10, 480, 5, "min"),
+        vol.Required(CONF_HUMIDITY_MAX): _number(40, 100, 1, "%"),
+        vol.Required(CONF_BATTERY_MIN): _number(1, 90, 1, "%"),
     }
+
+
+NEW_DEFAULTS = {
+    CONF_PAUSE: DEFAULT_PAUSE,
+    CONF_HUMIDITY_MAX: DEFAULT_HUMIDITY_MAX,
+    CONF_BATTERY_MIN: DEFAULT_BATTERY_MIN,
+}
 
 
 def _errors(user_input: dict[str, Any]) -> dict[str, str]:
@@ -119,6 +143,7 @@ class FrigoGuardConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_CRITICAL: DEFAULT_CRITICAL,
             CONF_SILENT: DEFAULT_SILENT,
             CONF_DOOR_DELAY: DEFAULT_DOOR_DELAY,
+            **NEW_DEFAULTS,
         }
         return self.async_show_form(
             step_id="thresholds",
@@ -147,7 +172,8 @@ class FrigoGuardOptionsFlow(OptionsFlow):
         return self.async_show_form(
             step_id="init",
             data_schema=self.add_suggested_values_to_schema(
-                vol.Schema({**_source_fields(), **_threshold_fields()}), user_input or current
+                vol.Schema({**_source_fields(), **_threshold_fields()}),
+                user_input or {**NEW_DEFAULTS, **current},
             ),
             errors=errors,
         )

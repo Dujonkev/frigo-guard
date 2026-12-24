@@ -8,7 +8,8 @@
           "watch": "mdi:snowflake-alert",
           "warm": "mdi:fridge-alert",
           "critical": "mdi:food-off",
-          "no_data": "mdi:fridge-off-outline"
+          "no_data": "mdi:fridge-off-outline",
+          "paused": "mdi:pause-circle-outline"
         }
       },
       "trend": {
@@ -19,6 +20,43 @@
       },
       "peak": {
         "default": "mdi:thermometer-chevron-up"
+      },
+      "time_to_danger": {
+        "default": "mdi:timer-sand"
+      },
+      "average": {
+        "default": "mdi:thermometer-lines"
+      },
+      "advice": {
+        "default": "mdi:thermostat",
+        "state": {
+          "good": "mdi:thumb-up-outline",
+          "too_cold": "mdi:snowflake-alert",
+          "too_warm": "mdi:thermometer-alert",
+          "learning": "mdi:school-outline"
+        }
+      },
+      "last_incident": {
+        "default": "mdi:history"
+      },
+      "door_openings": {
+        "default": "mdi:door"
+      },
+      "battery": {
+        "default": "mdi:battery",
+        "state": {
+          "low": "mdi:battery-alert-variant-outline",
+          "medium": "mdi:battery-50",
+          "high": "mdi:battery-high"
+        }
+      },
+      "door_battery": {
+        "default": "mdi:battery",
+        "state": {
+          "low": "mdi:battery-alert-variant-outline",
+          "medium": "mdi:battery-50",
+          "high": "mdi:battery-high"
+        }
       }
     },
     "binary_sensor": {
@@ -38,6 +76,26 @@
         "default": "mdi:door-closed",
         "state": {
           "on": "mdi:door-open"
+        }
+      },
+      "freeze_risk": {
+        "default": "mdi:snowflake-off",
+        "state": {
+          "on": "mdi:snowflake-alert"
+        }
+      },
+      "humidity_high": {
+        "default": "mdi:water-percent",
+        "state": {
+          "on": "mdi:water-percent-alert"
+        }
+      }
+    },
+    "switch": {
+      "pause": {
+        "default": "mdi:pause-circle-outline",
+        "state": {
+          "on": "mdi:pause-circle"
         }
       }
     }

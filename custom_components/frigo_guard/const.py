@@ -5,7 +5,7 @@ from __future__ import annotations
 from homeassistant.const import Platform
 
 DOMAIN = "frigo_guard"
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR, Platform.SWITCH]
 
 CONF_KIND = "kind"
 CONF_SENSOR = "temperature_sensor"
@@ -16,6 +16,11 @@ CONF_DELAY = "delay_minutes"
 CONF_CRITICAL = "critical_hours"
 CONF_SILENT = "silent_hours"
 CONF_DOOR_DELAY = "door_minutes"
+CONF_HUMIDITY = "humidity_sensor"
+CONF_BATTERY = "battery_sensor"
+CONF_PAUSE = "pause_minutes"
+CONF_HUMIDITY_MAX = "humidity_max"
+CONF_BATTERY_MIN = "battery_level"
 
 KIND_FRIDGE = "fridge"
 KIND_FREEZER = "freezer"
@@ -26,3 +31,9 @@ DEFAULT_DELAY = 20
 DEFAULT_CRITICAL = 2
 DEFAULT_SILENT = 3
 DEFAULT_DOOR_DELAY = 3
+DEFAULT_PAUSE = 60
+DEFAULT_HUMIDITY_MAX = 85
+DEFAULT_BATTERY_MIN = 20
+
+# En dessous de cette moyenne sur 24 h, l'appareil est réglé trop froid (°C).
+TOO_COLD_AVERAGE = {KIND_FRIDGE: 1.0, KIND_FREEZER: -24.0}

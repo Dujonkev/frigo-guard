@@ -8,10 +8,14 @@
           "name": "Name",
           "kind": "Appliance type",
           "temperature_sensor": "Temperature sensor",
-          "door_sensor": "Door sensor (optional)"
+          "door_sensor": "Door sensor (optional)",
+          "humidity_sensor": "Humidity sensor (optional)",
+          "battery_sensor": "Sensor battery (optional)"
         },
         "data_description": {
-          "door_sensor": "Adds an alert when the door is left open."
+          "door_sensor": "Adds an alert when the door is left open.",
+          "humidity_sensor": "Leave empty: the one from the temperature sensor is found automatically.",
+          "battery_sensor": "Leave empty: it is found automatically."
         }
       },
       "thresholds": {
@@ -23,7 +27,10 @@
           "delay_minutes": "Delay before alert",
           "critical_hours": "Critical after",
           "silent_hours": "Sensor silent after",
-          "door_minutes": "Door left open after"
+          "door_minutes": "Door left open after",
+          "pause_minutes": "Pause length",
+          "humidity_max": "High humidity from",
+          "battery_level": "Low battery below"
         },
         "data_description": {
           "warn_temperature": "A fridge should stay around 4 °C, a freezer around -18 °C.",
@@ -31,7 +38,10 @@
           "delay_minutes": "Avoids false alerts when the door is opened or groceries are put away.",
           "critical_hours": "Time spent too warm before the critical status.",
           "silent_hours": "With no news from the sensor for this long, the status becomes \"No reading\".",
-          "door_minutes": "Only used with a door sensor."
+          "door_minutes": "Only used with a door sensor.",
+          "pause_minutes": "While you cook or put groceries away, the \"Pause\" switch mutes alerts for this long. The critical status always gets through.",
+          "humidity_max": "Alerts when it stays above for an hour.",
+          "battery_level": "For batteries given as a percentage."
         }
       }
     },
@@ -55,7 +65,12 @@
           "delay_minutes": "Delay before alert",
           "critical_hours": "Critical after",
           "silent_hours": "Sensor silent after",
-          "door_minutes": "Door left open after"
+          "door_minutes": "Door left open after",
+          "humidity_sensor": "Humidity sensor (optional)",
+          "battery_sensor": "Sensor battery (optional)",
+          "pause_minutes": "Pause length",
+          "humidity_max": "High humidity from",
+          "battery_level": "Low battery below"
         },
         "data_description": {
           "door_sensor": "Adds an alert when the door is left open.",
@@ -64,7 +79,12 @@
           "delay_minutes": "Avoids false alerts when the door is opened or groceries are put away.",
           "critical_hours": "Time spent too warm before the critical status.",
           "silent_hours": "With no news from the sensor for this long, the status becomes \"No reading\".",
-          "door_minutes": "Only used with a door sensor."
+          "door_minutes": "Only used with a door sensor.",
+          "humidity_sensor": "Leave empty: the one from the temperature sensor is found automatically.",
+          "battery_sensor": "Leave empty: it is found automatically.",
+          "pause_minutes": "While you cook or put groceries away, the \"Pause\" switch mutes alerts for this long. The critical status always gets through.",
+          "humidity_max": "Alerts when it stays above for an hour.",
+          "battery_level": "For batteries given as a percentage."
         }
       }
     },
@@ -90,7 +110,8 @@
           "watch": "Watch",
           "warm": "Too warm",
           "critical": "Critical",
-          "no_data": "No reading"
+          "no_data": "No reading",
+          "paused": "Paused"
         }
       },
       "trend": {
@@ -101,6 +122,47 @@
       },
       "peak": {
         "name": "Highest temperature reached"
+      },
+      "time_to_danger": {
+        "name": "Time until too warm"
+      },
+      "average": {
+        "name": "Average temperature over 24 h"
+      },
+      "last_incident": {
+        "name": "Last warm-up"
+      },
+      "humidity": {
+        "name": "Humidity"
+      },
+      "door_openings": {
+        "name": "Openings today",
+        "unit_of_measurement": "openings"
+      },
+      "battery": {
+        "name": "Sensor battery",
+        "state": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High"
+        }
+      },
+      "door_battery": {
+        "name": "Door sensor battery",
+        "state": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High"
+        }
+      },
+      "advice": {
+        "name": "Thermostat setting",
+        "state": {
+          "learning": "Learning",
+          "too_cold": "Too cold",
+          "good": "Good",
+          "too_warm": "Not cold enough"
+        }
       }
     },
     "binary_sensor": {
@@ -112,6 +174,20 @@
       },
       "door_left_open": {
         "name": "Door left open"
+      },
+      "freeze_risk": {
+        "name": "Freezing risk"
+      },
+      "humidity_high": {
+        "name": "High humidity"
+      },
+      "battery_low": {
+        "name": "Low battery"
+      }
+    },
+    "switch": {
+      "pause": {
+        "name": "Pause"
       }
     }
   }

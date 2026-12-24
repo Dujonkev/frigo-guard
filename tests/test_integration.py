@@ -8,6 +8,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 import pytest
 from pytest_homeassistant_custom_component.common import (
@@ -29,8 +30,17 @@ THRESHOLDS = {
     "critical_hours": 2,
     "silent_hours": 3,
     "door_minutes": 3,
+    "pause_minutes": 60,
+    "humidity_max": 85,
+    "battery_level": 20,
 }
-OPTIONS = {"kind": "fridge", "temperature_sensor": SOURCE, "door_sensor": DOOR, **THRESHOLDS}
+# Réglages d'une version 1.0 : les nouvelles options doivent prendre leur valeur par défaut.
+OLD = {
+    k: v
+    for k, v in THRESHOLDS.items()
+    if k not in ("pause_minutes", "humidity_max", "battery_level")
+}
+OPTIONS = {"kind": "fridge", "temperature_sensor": SOURCE, "door_sensor": DOOR, **OLD}
 
 
 def set_temp(hass: HomeAssistant, value: str, unit: str = "°C") -> None:
@@ -139,13 +149,15 @@ async def test_episode_survives_reload(hass: HomeAssistant, freezer: FrozenDateT
     set_temp(hass, "9")
     entry = await setup(hass)
     await forward(hass, freezer, minutes=30)
-    options = {k: v for k, v in OPTIONS.items() if k not in ("kind", "door_sensor")}
+    assert hass.states.get("binary_sensor.frigo_door_left_open")
+    options = {"temperature_sensor": SOURCE, **THRESHOLDS}
     result = await hass.config_entries.options.async_init(entry.entry_id)
     result = await hass.config_entries.options.async_configure(result["flow_id"], options)
     assert result["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
     assert entry.options["kind"] == "fridge" and "door_sensor" not in entry.options
+    assert hass.states.get("binary_sensor.frigo_door_left_open") is None
     # Le capteur reparle après le redémarrage : l'épisode n'est pas remis à zéro.
     set_temp(hass, "9.1")
     await forward(hass, freezer, minutes=95)
@@ -189,3 +201,133 @@ async def test_blueprint(hass: HomeAssistant, freezer: FrozenDateTimeFactory) ->
     set_temp(hass, "4")
     await forward(hass, freezer, minutes=1)
     assert calls[1].data["title"] == "✅ Frigo de nouveau au froid"
+
+
+def add_sensor(hass: HomeAssistant, name: str, *entities: tuple[str, str | None, str]) -> None:
+    """Appareil Zigbee : (entity_id, classe, identifiant unique)."""
+    owner = MockConfigEntry(domain="mqtt")
+    owner.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=owner.entry_id, identifiers={("mqtt", name)}, name=name
+    )
+    for entity_id, device_class, unique_id in entities:
+        domain, object_id = entity_id.split(".")
+        er.async_get(hass).async_get_or_create(
+            domain,
+            "mqtt",
+            unique_id,
+            suggested_object_id=object_id,
+            device_id=device.id,
+            original_device_class=device_class,
+        )
+
+
+async def test_humidity_and_text_battery(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """Humidité et pile « low / medium / high » sont trouvées sur le même appareil."""
+    add_sensor(
+        hass,
+        "thermo",
+        (SOURCE, "temperature", "1_temperature"),
+        ("sensor.thermo_humidite", "humidity", "1_humidity"),
+        ("sensor.thermo_pile", None, "1_battery_state_zigbee2mqtt"),
+    )
+    set_temp(hass, "4")
+    hass.states.async_set("sensor.thermo_humidite", "90")
+    hass.states.async_set("sensor.thermo_pile", "medium")
+    entry = await setup(hass)
+    assert hass.states.get("sensor.frigo_humidity").state == "90.0"
+    assert hass.states.get("sensor.frigo_sensor_battery").state == "medium"
+    assert hass.states.get("binary_sensor.frigo_low_battery").state == "off"
+    assert hass.states.get("binary_sensor.frigo_high_humidity").state == "off"
+    hass.states.async_set("sensor.thermo_pile", "low")
+    await forward(hass, freezer, minutes=61)
+    assert hass.states.get("binary_sensor.frigo_low_battery").state == "on"
+    assert hass.states.get("binary_sensor.frigo_high_humidity").state == "on"
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["batteries"] == {"temperature": "level"}
+
+
+async def test_percent_batteries(hass: HomeAssistant) -> None:
+    """Le pourcentage passe avant le reste, et la pile de la porte compte aussi."""
+    add_sensor(
+        hass,
+        "thermo",
+        (SOURCE, "temperature", "1_t"),
+        ("binary_sensor.thermo_pile_faible", "battery", "1_low"),
+        ("sensor.thermo_pile", "battery", "1_b"),
+    )
+    add_sensor(
+        hass, "porte", (DOOR, "door", "2_d"), ("binary_sensor.porte_pile", "battery", "2_low")
+    )
+    set_temp(hass, "4")
+    hass.states.async_set("sensor.thermo_pile", "80", {"unit_of_measurement": "%"})
+    hass.states.async_set("binary_sensor.porte_pile", "on")
+    await setup(hass)
+    assert hass.states.get("sensor.frigo_sensor_battery").state == "80.0"
+    assert hass.states.get("sensor.frigo_door_sensor_battery").state == "low"
+    low = hass.states.get("binary_sensor.frigo_low_battery")
+    assert low.state == "on" and low.attributes["temperature"] == 80
+
+
+async def test_no_extra_sensor(hass: HomeAssistant) -> None:
+    set_temp(hass, "4")
+    await setup(hass)
+    for entity_id in (
+        "sensor.frigo_humidity",
+        "sensor.frigo_sensor_battery",
+        "binary_sensor.frigo_low_battery",
+    ):
+        assert hass.states.get(entity_id) is None
+
+
+async def test_pause_switch(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    set_temp(hass, "9")
+    await setup(hass)
+    switch = {"entity_id": "switch.frigo_pause"}
+    await hass.services.async_call("switch", "turn_on", switch, blocking=True)
+    await forward(hass, freezer, minutes=30)
+    assert hass.states.get(STATUS).state == "paused"
+    assert hass.states.get("binary_sensor.frigo_too_warm").state == "off"
+    await forward(hass, freezer, minutes=31)
+    assert hass.states.get("switch.frigo_pause").state == "off"
+    assert hass.states.get(STATUS).state == "warm"
+    await hass.services.async_call("switch", "turn_on", switch, blocking=True)
+    assert hass.states.get(STATUS).state == "paused"
+    await hass.services.async_call("switch", "turn_off", switch, blocking=True)
+    assert hass.states.get(STATUS).state == "warm"
+
+
+async def test_door_openings(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    freezer.move_to("2026-12-24 20:00:00+00:00")
+    set_temp(hass, "4")
+    hass.states.async_set(DOOR, "off")
+    entry = await setup(hass)
+    for state in ("on", "off", "on", "unavailable", "on", "off"):
+        hass.states.async_set(DOOR, state)
+        await hass.async_block_till_done()
+    openings = "sensor.frigo_openings_today"
+    assert hass.states.get(openings).state == "2"
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(openings).state == "2"
+    await forward(hass, freezer, hours=24)
+    assert hass.states.get(openings).state == "0"
+
+
+async def test_incident_and_history_survive_reload(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    set_temp(hass, "9")
+    entry = await setup(hass)
+    for _ in range(70):
+        await forward(hass, freezer, minutes=1)
+    set_temp(hass, "4")
+    await hass.async_block_till_done()
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    incident = hass.states.get("sensor.frigo_last_warm_up")
+    assert incident.attributes["peak"] == 9 and incident.attributes["duration_minutes"] == 70
+    assert hass.states.get("sensor.frigo_average_temperature_over_24_h").state == "9.0"
+    assert hass.states.get(STATUS).attributes["history"]

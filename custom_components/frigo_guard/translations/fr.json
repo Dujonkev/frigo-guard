@@ -8,10 +8,14 @@
           "name": "Nom",
           "kind": "Type d'appareil",
           "temperature_sensor": "Capteur de température",
-          "door_sensor": "Capteur de porte (facultatif)"
+          "door_sensor": "Capteur de porte (facultatif)",
+          "humidity_sensor": "Capteur d'humidité (facultatif)",
+          "battery_sensor": "Pile du capteur (facultatif)"
         },
         "data_description": {
-          "door_sensor": "Ajoute une alerte quand la porte reste ouverte."
+          "door_sensor": "Ajoute une alerte quand la porte reste ouverte.",
+          "humidity_sensor": "Laisse vide : celui du capteur de température est trouvé tout seul.",
+          "battery_sensor": "Laisse vide : elle est trouvée toute seule."
         }
       },
       "thresholds": {
@@ -23,7 +27,10 @@
           "delay_minutes": "Délai avant alerte",
           "critical_hours": "Critique après",
           "silent_hours": "Capteur muet après",
-          "door_minutes": "Porte oubliée après"
+          "door_minutes": "Porte oubliée après",
+          "pause_minutes": "Durée de la pause",
+          "humidity_max": "Humidité haute à partir de",
+          "battery_level": "Pile faible sous"
         },
         "data_description": {
           "warn_temperature": "Un frigo devrait rester vers 4 °C, un congélateur vers -18 °C.",
@@ -31,7 +38,10 @@
           "delay_minutes": "Évite les fausses alertes quand on ouvre la porte ou qu'on range les courses.",
           "critical_hours": "Temps passé « trop chaud » avant l'état critique.",
           "silent_hours": "Sans nouvelle du capteur pendant ce temps, l'état passe à « Pas de mesure ».",
-          "door_minutes": "Utilisé seulement avec un capteur de porte."
+          "door_minutes": "Utilisé seulement avec un capteur de porte.",
+          "pause_minutes": "Quand tu cuisines ou ranges les courses, l'interrupteur « Pause » fait taire les alertes pendant ce temps. L'état critique passe toujours.",
+          "humidity_max": "Alerte si elle reste au-dessus pendant une heure.",
+          "battery_level": "Pour les piles données en pourcentage."
         }
       }
     },
@@ -55,7 +65,12 @@
           "delay_minutes": "Délai avant alerte",
           "critical_hours": "Critique après",
           "silent_hours": "Capteur muet après",
-          "door_minutes": "Porte oubliée après"
+          "door_minutes": "Porte oubliée après",
+          "humidity_sensor": "Capteur d'humidité (facultatif)",
+          "battery_sensor": "Pile du capteur (facultatif)",
+          "pause_minutes": "Durée de la pause",
+          "humidity_max": "Humidité haute à partir de",
+          "battery_level": "Pile faible sous"
         },
         "data_description": {
           "door_sensor": "Ajoute une alerte quand la porte reste ouverte.",
@@ -64,7 +79,12 @@
           "delay_minutes": "Évite les fausses alertes quand on ouvre la porte ou qu'on range les courses.",
           "critical_hours": "Temps passé « trop chaud » avant l'état critique.",
           "silent_hours": "Sans nouvelle du capteur pendant ce temps, l'état passe à « Pas de mesure ».",
-          "door_minutes": "Utilisé seulement avec un capteur de porte."
+          "door_minutes": "Utilisé seulement avec un capteur de porte.",
+          "humidity_sensor": "Laisse vide : celui du capteur de température est trouvé tout seul.",
+          "battery_sensor": "Laisse vide : elle est trouvée toute seule.",
+          "pause_minutes": "Quand tu cuisines ou ranges les courses, l'interrupteur « Pause » fait taire les alertes pendant ce temps. L'état critique passe toujours.",
+          "humidity_max": "Alerte si elle reste au-dessus pendant une heure.",
+          "battery_level": "Pour les piles données en pourcentage."
         }
       }
     },
@@ -90,7 +110,8 @@
           "watch": "À surveiller",
           "warm": "Trop chaud",
           "critical": "Critique",
-          "no_data": "Pas de mesure"
+          "no_data": "Pas de mesure",
+          "paused": "En pause"
         }
       },
       "trend": {
@@ -101,6 +122,47 @@
       },
       "peak": {
         "name": "Température maximale atteinte"
+      },
+      "time_to_danger": {
+        "name": "Temps avant trop chaud"
+      },
+      "average": {
+        "name": "Température moyenne sur 24 h"
+      },
+      "last_incident": {
+        "name": "Dernier réchauffement"
+      },
+      "humidity": {
+        "name": "Humidité"
+      },
+      "door_openings": {
+        "name": "Ouvertures aujourd'hui",
+        "unit_of_measurement": "ouvertures"
+      },
+      "battery": {
+        "name": "Pile du capteur",
+        "state": {
+          "low": "Faible",
+          "medium": "Moyenne",
+          "high": "Bonne"
+        }
+      },
+      "door_battery": {
+        "name": "Pile du capteur de porte",
+        "state": {
+          "low": "Faible",
+          "medium": "Moyenne",
+          "high": "Bonne"
+        }
+      },
+      "advice": {
+        "name": "Réglage du thermostat",
+        "state": {
+          "learning": "En apprentissage",
+          "too_cold": "Trop froid",
+          "good": "Bon réglage",
+          "too_warm": "Pas assez froid"
+        }
       }
     },
     "binary_sensor": {
@@ -112,6 +174,20 @@
       },
       "door_left_open": {
         "name": "Porte oubliée"
+      },
+      "freeze_risk": {
+        "name": "Risque de gel"
+      },
+      "humidity_high": {
+        "name": "Humidité haute"
+      },
+      "battery_low": {
+        "name": "Pile faible"
+      }
+    },
+    "switch": {
+      "pause": {
+        "name": "Pause"
       }
     }
   }

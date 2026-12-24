@@ -27,6 +27,7 @@ Ajoute-la une fois par appareil. Prérequis : Home Assistant **2025.2** ou plus 
 | **Trop chaud** | 8 °C ou plus depuis 20 min |
 | **Critique** | 8 °C ou plus depuis 2 h |
 | **Pas de mesure** | Capteur indisponible, ou muet depuis 3 h |
+| **En pause** | Tu as allumé « Pause » : seules les alertes critiques passent |
 
 Pour un congélateur, les seuils proposés sont -15 °C et -12 °C. Tout se règle avec **Configurer**.
 
@@ -40,7 +41,17 @@ Pour un congélateur, les seuils proposés sont -15 °C et -12 °C. Tout se règ
 | `sensor` **Température maximale atteinte** | Pic du réchauffement en cours |
 | `binary_sensor` **Trop chaud** | Allumé en « Trop chaud » et « Critique » |
 | `binary_sensor` **Capteur muet** | Allumé quand le capteur ne donne plus rien |
-| `binary_sensor` **Porte oubliée** | Si tu as choisi un capteur de porte |
+| `sensor` **Temps avant trop chaud** | Estimation, si le réchauffement continue pareil |
+| `sensor` **Température moyenne sur 24 h** | Avec minimum et maximum en attributs |
+| `sensor` **Réglage du thermostat** | Trop froid, bon réglage ou pas assez froid, après 12 h de mesures |
+| `sensor` **Dernier réchauffement** | Fin du dernier épisode « trop chaud », avec sa durée et son pic |
+| `sensor` **Humidité** et `binary_sensor` **Humidité haute** | Si l'appareil du capteur donne l'humidité ; alerte au-dessus de 85 % pendant une heure |
+| `sensor` **Pile du capteur** et `binary_sensor` **Pile faible** | Si l'appareil du capteur donne sa pile |
+| `binary_sensor` **Risque de gel** | Frigo resté à 0 °C ou moins pendant 20 min |
+| `switch` **Pause** | Fait taire les alertes pendant une heure, puis s'éteint tout seul |
+| `binary_sensor` **Porte oubliée**, `sensor` **Ouvertures aujourd'hui** et **Pile du capteur de porte** | Avec un capteur de porte |
+
+L'humidité et la pile sont trouvées toutes seules quand elles viennent du même appareil que la température. Sinon, choisis-les dans **Configurer**.
 
 ## 🔔 Être prévenu
 
@@ -53,16 +64,17 @@ data:
   message: "{{ message }}"
 ```
 
-## 📋 Carte prête à l'emploi
+## 📋 Carte fournie
+
+<p align="center"><img src="docs/carte.png" alt="Carte Frigo Guard" width="330"></p>
+
+Elle est chargée automatiquement. Sur ton tableau de bord : **Modifier → Ajouter une carte**, puis cherche « Frigo Guard ». En YAML :
 
 ```yaml
-type: tile
-entity: sensor.frigo_etat
-name: Frigo
-state_content:
-  - state
-  - temperature
+type: custom:frigo-guard-card
 ```
+
+Avec plusieurs appareils, choisis le bon dans l'éditeur de la carte.
 
 ## 💡 Bon à savoir
 
@@ -73,7 +85,7 @@ state_content:
 
 ## 🇬🇧 English
 
-Frigo Guard watches a fridge or freezer using any temperature sensor you already have. It tracks how long and how fast the appliance has been warming up, ignores short door openings, and warns you when the sensor itself goes silent. Fully local, configured from the UI, English and French. It does not tell you whether food is still safe to eat.
+Frigo Guard watches a fridge or freezer using any temperature sensor you already have. It tracks how long and how fast the appliance has been warming up, ignores short door openings, and warns you when the sensor itself goes silent. It also shows humidity and sensor battery (found automatically), a 24-hour average with a thermostat hint, the time left before it gets too warm, a pause switch for cooking, and comes with its own dashboard card. Fully local, configured from the UI, English and French. It does not tell you whether food is still safe to eat.
 
 ## Licence
 
