@@ -349,6 +349,7 @@ async def test_incident_and_history_survive_reload(
 
 async def test_power_and_daily_energy(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
     """Puissance instantanée, énergie journalière (Wh/kWh) et alerte de faible consommation."""
+    await hass.config.async_set_time_zone("UTC")
     freezer.move_to("2026-12-24 10:00:00+00:00")
     set_temp(hass, "4")
     hass.states.async_set(POWER, "0.085", {"unit_of_measurement": "kW", "device_class": "power"})
