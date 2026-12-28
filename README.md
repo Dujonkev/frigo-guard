@@ -4,6 +4,13 @@
 
 <p align="center"><b>Sois prévenu quand ton frigo ou ton congélateur se réchauffe, avant de perdre ce qu'il y a dedans.</b></p>
 
+<p align="center">
+  <a href="https://github.com/Dujonkev/frigo-guard/releases"><img src="https://img.shields.io/github/v/release/Dujonkev/frigo-guard?label=version&color=0b5fa5" alt="Dernière version"></a>
+  <a href="https://github.com/Dujonkev/frigo-guard/actions/workflows/validate.yaml"><img src="https://img.shields.io/badge/validation-CI-2ea44f" alt="Validation"></a>
+  <a href="https://forum.hacf.fr/t/86967"><img src="https://img.shields.io/badge/forum-HACF-18BCF2" alt="Sujet sur le forum HACF"></a>
+  <a href="https://buymeacoffee.com/mrdjango"><img src="https://img.shields.io/badge/M'offrir%20un%20caf%C3%A9-FF813F?logo=buymeacoffee&logoColor=white" alt="M'offrir un café"></a>
+</p>
+
 <p align="center"><i>English summary at the <a href="#-english">end of this page</a>.</i></p>
 
 Une alerte « température supérieure à 8 °C » sonne chaque fois qu'on range les courses, et ne dit rien si la pile du capteur est morte. Frigo Guard suit **la durée** du réchauffement, sa **vitesse**, et vérifie que le capteur parle encore.
