@@ -378,8 +378,9 @@ async def test_power_and_daily_energy(hass: HomeAssistant, freezer: FrozenDateTi
     await hass.async_block_till_done()
     assert hass.states.get("binary_sensor.frigo_low_daily_energy").state == "on"
 
-    hass.states.async_set(ENERGY, "0", {"unit_of_measurement": "kWh", "device_class": "energy"})
     await forward(hass, freezer, hours=4, minutes=5)
+    hass.states.async_set(ENERGY, "0", {"unit_of_measurement": "kWh", "device_class": "energy"})
+    await hass.async_block_till_done()
     assert hass.states.get("binary_sensor.frigo_low_daily_energy").state == "on"
     assert hass.states.get("sensor.frigo_daily_energy").attributes["yesterday"] == pytest.approx(
         0.05
