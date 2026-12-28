@@ -22,6 +22,8 @@ from custom_components.frigo_guard.diagnostics import async_get_config_entry_dia
 
 SOURCE = "sensor.thermo_frigo_temperature"
 DOOR = "binary_sensor.porte_frigo"
+POWER = "sensor.prise_frigo_puissance"
+ENERGY = "sensor.prise_frigo_energie_jour"
 STATUS = "sensor.frigo_status"
 THRESHOLDS = {
     "warn_temperature": 5,
@@ -33,12 +35,21 @@ THRESHOLDS = {
     "pause_minutes": 60,
     "humidity_max": 85,
     "battery_level": 20,
+    "daily_energy_min": 0.3,
+    "daily_energy_check_hour": 20,
 }
 # Réglages d'une version 1.0 : les nouvelles options doivent prendre leur valeur par défaut.
 OLD = {
     k: v
     for k, v in THRESHOLDS.items()
-    if k not in ("pause_minutes", "humidity_max", "battery_level")
+    if k
+    not in (
+        "pause_minutes",
+        "humidity_max",
+        "battery_level",
+        "daily_energy_min",
+        "daily_energy_check_hour",
+    )
 }
 OPTIONS = {"kind": "fridge", "temperature_sensor": SOURCE, "door_sensor": DOOR, **OLD}
 
@@ -278,6 +289,9 @@ async def test_no_extra_sensor(hass: HomeAssistant) -> None:
         "sensor.frigo_humidity",
         "sensor.frigo_sensor_battery",
         "binary_sensor.frigo_low_battery",
+        "sensor.frigo_power",
+        "sensor.frigo_daily_energy",
+        "binary_sensor.frigo_low_daily_energy",
     ):
         assert hass.states.get(entity_id) is None
 
@@ -331,3 +345,52 @@ async def test_incident_and_history_survive_reload(
     assert incident.attributes["peak"] == 9 and incident.attributes["duration_minutes"] == 70
     assert hass.states.get("sensor.frigo_average_temperature_over_24_h").state == "9.0"
     assert hass.states.get(STATUS).attributes["history"]
+
+
+async def test_power_and_daily_energy(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Puissance instantanée, énergie journalière (Wh/kWh) et alerte de faible consommation."""
+    freezer.move_to("2026-12-24 10:00:00+00:00")
+    set_temp(hass, "4")
+    hass.states.async_set(POWER, "0.085", {"unit_of_measurement": "kW", "device_class": "power"})
+    hass.states.async_set(ENERGY, "50", {"unit_of_measurement": "Wh", "device_class": "energy"})
+    entry = await setup(
+        hass,
+        power_sensor=POWER,
+        daily_energy_sensor=ENERGY,
+        daily_energy_min=0.3,
+        daily_energy_check_hour=20,
+    )
+    assert float(hass.states.get("sensor.frigo_power").state) == pytest.approx(85.0)
+    assert float(hass.states.get("sensor.frigo_daily_energy").state) == pytest.approx(0.05)
+    # Avant l'heure de vérification : pas de fausse alerte.
+    assert hass.states.get("binary_sensor.frigo_low_daily_energy").state == "off"
+
+    # À 20 h, la consommation est toujours trop basse : l'alerte se déclenche.
+    await forward(hass, freezer, hours=10)
+    low = hass.states.get("binary_sensor.frigo_low_daily_energy")
+    assert low.state == "on"
+    assert low.attributes["threshold"] == 0.3
+    assert low.attributes["check_hour"] == 20
+
+    # Le suivi survit au rechargement et au passage de minuit (remise à zéro du capteur).
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.frigo_low_daily_energy").state == "on"
+
+    hass.states.async_set(ENERGY, "0", {"unit_of_measurement": "kWh", "device_class": "energy"})
+    await forward(hass, freezer, hours=4, minutes=5)
+    assert hass.states.get("binary_sensor.frigo_low_daily_energy").state == "on"
+    assert hass.states.get("sensor.frigo_daily_energy").attributes["yesterday"] == pytest.approx(
+        0.05
+    )
+
+    # Dès que le frigo consomme à nouveau suffisamment, l'alerte s'éteint.
+    hass.states.async_set(ENERGY, "0.35", {"unit_of_measurement": "kWh", "device_class": "energy"})
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.frigo_low_daily_energy").state == "off"
+
+    diagnostics = await async_get_config_entry_diagnostics(hass, entry)
+    assert diagnostics["power_sensor"] == POWER
+    assert diagnostics["daily_energy_sensor"] == ENERGY
+    assert diagnostics["power"] == pytest.approx(85.0)
+    assert diagnostics["daily_energy"] == pytest.approx(0.35)

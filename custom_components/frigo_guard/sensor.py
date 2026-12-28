@@ -12,7 +12,14 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfTemperature, UnitOfTime
+from homeassistant.const import (
+    PERCENTAGE,
+    EntityCategory,
+    UnitOfEnergy,
+    UnitOfPower,
+    UnitOfTemperature,
+    UnitOfTime,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
@@ -137,6 +144,29 @@ SENSORS = (
         state_class=SensorStateClass.TOTAL_INCREASING,
         value=lambda monitor: monitor.door_count,
         exists=lambda monitor: monitor.door is not None,
+    ),
+    FrigoSensorDescription(
+        key="power",
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        value=lambda monitor: monitor.power,
+        exists=lambda monitor: monitor.power_sensor is not None,
+    ),
+    FrigoSensorDescription(
+        key="daily_energy",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        suggested_display_precision=2,
+        value=lambda monitor: monitor.daily_energy,
+        exists=lambda monitor: monitor.daily_energy_sensor is not None,
+        attributes=lambda monitor: {
+            "threshold": monitor.daily_energy_min,
+            "check_hour": monitor.daily_energy_check_hour,
+            "yesterday": monitor.energy_tracker.yesterday,
+        },
     ),
 )
 

@@ -10,12 +10,16 @@
           "temperature_sensor": "Capteur de température",
           "door_sensor": "Capteur de porte (facultatif)",
           "humidity_sensor": "Capteur d'humidité (facultatif)",
-          "battery_sensor": "Pile du capteur (facultatif)"
+          "battery_sensor": "Pile du capteur (facultatif)",
+          "power_sensor": "Capteur de puissance (facultatif)",
+          "daily_energy_sensor": "Capteur d'énergie journalière (facultatif)"
         },
         "data_description": {
           "door_sensor": "Ajoute une alerte quand la porte reste ouverte.",
           "humidity_sensor": "Laisse vide : celui du capteur de température est trouvé tout seul.",
-          "battery_sensor": "Laisse vide : elle est trouvée toute seule."
+          "battery_sensor": "Laisse vide : elle est trouvée toute seule.",
+          "power_sensor": "Puissance instantanée d'une prise connectée (W), affichée sur la carte.",
+          "daily_energy_sensor": "Capteur d'énergie journalière (kWh) remis à zéro à minuit, utilisé pour l'alerte de faible consommation."
         }
       },
       "thresholds": {
@@ -30,7 +34,9 @@
           "door_minutes": "Porte oubliée après",
           "pause_minutes": "Durée de la pause",
           "humidity_max": "Humidité haute à partir de",
-          "battery_level": "Pile faible sous"
+          "battery_level": "Pile faible sous",
+          "daily_energy_min": "Consommation journalière faible sous",
+          "daily_energy_check_hour": "Vérifier la consommation à partir de"
         },
         "data_description": {
           "warn_temperature": "Un frigo devrait rester vers 4 °C, un congélateur vers -18 °C.",
@@ -41,7 +47,9 @@
           "door_minutes": "Utilisé seulement avec un capteur de porte.",
           "pause_minutes": "Quand tu cuisines ou ranges les courses, l'interrupteur « Pause » fait taire les alertes pendant ce temps. L'état critique passe toujours.",
           "humidity_max": "Alerte si elle reste au-dessus pendant une heure.",
-          "battery_level": "Pour les piles données en pourcentage."
+          "battery_level": "Pour les piles données en pourcentage.",
+          "daily_energy_min": "Utilisé seulement avec un capteur d'énergie journalière. Mets 0 pour désactiver l'alerte.",
+          "daily_energy_check_hour": "Heure à partir de laquelle la consommation du jour est vérifiée (évite les fausses alertes après la remise à zéro de minuit)."
         }
       }
     },
@@ -68,9 +76,13 @@
           "door_minutes": "Porte oubliée après",
           "humidity_sensor": "Capteur d'humidité (facultatif)",
           "battery_sensor": "Pile du capteur (facultatif)",
+          "power_sensor": "Capteur de puissance (facultatif)",
+          "daily_energy_sensor": "Capteur d'énergie journalière (facultatif)",
           "pause_minutes": "Durée de la pause",
           "humidity_max": "Humidité haute à partir de",
-          "battery_level": "Pile faible sous"
+          "battery_level": "Pile faible sous",
+          "daily_energy_min": "Consommation journalière faible sous",
+          "daily_energy_check_hour": "Vérifier la consommation à partir de"
         },
         "data_description": {
           "door_sensor": "Ajoute une alerte quand la porte reste ouverte.",
@@ -82,9 +94,13 @@
           "door_minutes": "Utilisé seulement avec un capteur de porte.",
           "humidity_sensor": "Laisse vide : celui du capteur de température est trouvé tout seul.",
           "battery_sensor": "Laisse vide : elle est trouvée toute seule.",
+          "power_sensor": "Puissance instantanée d'une prise connectée (W), affichée sur la carte.",
+          "daily_energy_sensor": "Capteur d'énergie journalière (kWh) remis à zéro à minuit, utilisé pour l'alerte de faible consommation.",
           "pause_minutes": "Quand tu cuisines ou ranges les courses, l'interrupteur « Pause » fait taire les alertes pendant ce temps. L'état critique passe toujours.",
           "humidity_max": "Alerte si elle reste au-dessus pendant une heure.",
-          "battery_level": "Pour les piles données en pourcentage."
+          "battery_level": "Pour les piles données en pourcentage.",
+          "daily_energy_min": "Utilisé seulement avec un capteur d'énergie journalière. Mets 0 pour désactiver l'alerte.",
+          "daily_energy_check_hour": "Heure à partir de laquelle la consommation du jour est vérifiée (évite les fausses alertes après la remise à zéro de minuit)."
         }
       }
     },
@@ -139,6 +155,12 @@
         "name": "Ouvertures aujourd'hui",
         "unit_of_measurement": "ouvertures"
       },
+      "power": {
+        "name": "Puissance"
+      },
+      "daily_energy": {
+        "name": "Consommation du jour"
+      },
       "battery": {
         "name": "Pile du capteur",
         "state": {
@@ -183,6 +205,9 @@
       },
       "battery_low": {
         "name": "Pile faible"
+      },
+      "low_daily_energy": {
+        "name": "Consommation du jour faible"
       }
     },
     "switch": {

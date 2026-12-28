@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.2.0
+
+- **Puissance instantanée (W) et énergie journalière (kWh)** : capteurs facultatifs (prise connectée) affichés sur la carte `custom:frigo-guard-card` uniquement lorsqu'ils sont configurés.
+- **Alerte « Consommation du jour faible »** (`binary_sensor`) : prévient si l'appareil consomme sous un seuil réglable (en kWh, `0` pour désactiver) à partir d'une heure configurable (20 h par défaut, pour éviter les fausses alertes après la remise à zéro de minuit), et maintient l'alerte au passage de minuit tant que la consommation n'est pas revenue à la normale.
+- Rien à refaire : tes réglages existants sont gardés.
+
 ## 1.1.0
 
 - **Humidité et pile du capteur**, trouvées toutes seules sur le même appareil. La pile peut être en pourcentage, en trois niveaux (faible, moyenne, bonne) ou une simple alerte. Alertes « Humidité haute » et « Pile faible ».

@@ -2,7 +2,13 @@
 
 from datetime import UTC, datetime, timedelta
 
-from custom_components.frigo_guard.model import Advice, ColdModel, Settings, Status
+from custom_components.frigo_guard.model import (
+    Advice,
+    ColdModel,
+    DailyEnergyTracker,
+    Settings,
+    Status,
+)
 
 T0 = datetime(2026, 12, 24, 16, 0, tzinfo=UTC)
 
@@ -156,3 +162,61 @@ def test_time_to_danger_and_freeze() -> None:
     assert model.minutes_to_danger is None
     assert model.freeze_risk(m(40)) is False
     assert model.freeze_risk(m(50)) is True
+
+
+def test_daily_energy_no_false_alarm_before_check_hour() -> None:
+    tracker = DailyEnergyTracker(minimum=0.3, check_hour=20)
+    morning = datetime(2026, 12, 24, 9, 0, tzinfo=UTC)
+    tracker.update(0.05, morning)
+    assert tracker.is_low(0.05, morning) is False
+    evening = datetime(2026, 12, 24, 20, 0, tzinfo=UTC)
+    tracker.update(0.05, evening)
+    assert tracker.is_low(0.05, evening) is True
+    tracker.update(0.35, evening)
+    assert tracker.is_low(0.35, evening) is False
+
+
+def test_daily_energy_midnight_reset_healthy_day() -> None:
+    tracker = DailyEnergyTracker(minimum=0.3, check_hour=20)
+    evening = datetime(2026, 12, 24, 23, 55, tzinfo=UTC)
+    tracker.update(1.1, evening)
+    assert tracker.is_low(1.1, evening) is False
+    after_midnight = datetime(2026, 12, 25, 0, 5, tzinfo=UTC)
+    tracker.update(0.0, after_midnight)
+    assert tracker.yesterday == 1.1
+    assert tracker.is_low(0.0, after_midnight) is False
+
+
+def test_daily_energy_midnight_carryover_on_outage() -> None:
+    tracker = DailyEnergyTracker(minimum=0.3, check_hour=20)
+    evening = datetime(2026, 12, 24, 21, 0, tzinfo=UTC)
+    tracker.update(0.02, evening)
+    assert tracker.is_low(0.02, evening) is True
+    # À minuit, le compteur repart à 0 : l'alerte reste active tant que la conso reste basse.
+    after_midnight = datetime(2026, 12, 25, 0, 5, tzinfo=UTC)
+    tracker.update(0.0, after_midnight)
+    assert tracker.yesterday == 0.02
+    assert tracker.is_low(0.0, after_midnight) is True
+    # Dès que l'appareil reconsomme suffisamment, l'alerte s'éteint sans attendre 20 h.
+    morning = datetime(2026, 12, 25, 10, 0, tzinfo=UTC)
+    tracker.update(0.31, morning)
+    assert tracker.is_low(0.31, morning) is False
+
+
+def test_daily_energy_disabled_unknown_gap_and_dump() -> None:
+    disabled = DailyEnergyTracker(minimum=0, check_hour=20)
+    evening = datetime(2026, 12, 24, 22, 0, tzinfo=UTC)
+    disabled.update(0.0, evening)
+    assert disabled.is_low(0.0, evening) is False
+    assert disabled.is_low(None, evening) is None
+
+    tracker = DailyEnergyTracker(minimum=0.3, check_hour=20)
+    tracker.update(0.05, evening)
+    copy = DailyEnergyTracker(minimum=0.3, check_hour=20)
+    copy.load(tracker.dump())
+    assert copy.dump() == tracker.dump()
+    # Après plusieurs jours d'arrêt, la veille n'est plus utilisée.
+    days_later = datetime(2026, 12, 28, 8, 0, tzinfo=UTC)
+    copy.update(0.0, days_later)
+    assert copy.yesterday is None
+    assert copy.is_low(0.0, days_later) is False

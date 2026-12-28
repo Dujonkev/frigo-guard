@@ -14,6 +14,9 @@ from .const import (
     CONF_BATTERY,
     CONF_BATTERY_MIN,
     CONF_CRITICAL,
+    CONF_DAILY_ENERGY,
+    CONF_DAILY_ENERGY_HOUR,
+    CONF_DAILY_ENERGY_MIN,
     CONF_DANGER,
     CONF_DELAY,
     CONF_DOOR,
@@ -22,11 +25,14 @@ from .const import (
     CONF_HUMIDITY_MAX,
     CONF_KIND,
     CONF_PAUSE,
+    CONF_POWER,
     CONF_SENSOR,
     CONF_SILENT,
     CONF_WARN,
     DEFAULT_BATTERY_MIN,
     DEFAULT_CRITICAL,
+    DEFAULT_DAILY_ENERGY_HOUR,
+    DEFAULT_DAILY_ENERGY_MIN,
     DEFAULT_DELAY,
     DEFAULT_DOOR_DELAY,
     DEFAULT_HUMIDITY_MAX,
@@ -67,6 +73,12 @@ def _source_fields() -> dict[vol.Marker, Any]:
         vol.Optional(CONF_BATTERY): selector.EntitySelector(
             selector.EntitySelectorConfig(domain=["sensor", "binary_sensor"])
         ),
+        vol.Optional(CONF_POWER): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor", device_class="power")
+        ),
+        vol.Optional(CONF_DAILY_ENERGY): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="sensor", device_class="energy")
+        ),
     }
 
 
@@ -81,6 +93,8 @@ def _threshold_fields() -> dict[vol.Marker, Any]:
         vol.Required(CONF_PAUSE): _number(10, 480, 5, "min"),
         vol.Required(CONF_HUMIDITY_MAX): _number(40, 100, 1, "%"),
         vol.Required(CONF_BATTERY_MIN): _number(1, 90, 1, "%"),
+        vol.Required(CONF_DAILY_ENERGY_MIN): _number(0, 10, 0.05, "kWh"),
+        vol.Required(CONF_DAILY_ENERGY_HOUR): _number(1, 23, 1, "h"),
     }
 
 
@@ -88,6 +102,8 @@ NEW_DEFAULTS = {
     CONF_PAUSE: DEFAULT_PAUSE,
     CONF_HUMIDITY_MAX: DEFAULT_HUMIDITY_MAX,
     CONF_BATTERY_MIN: DEFAULT_BATTERY_MIN,
+    CONF_DAILY_ENERGY_MIN: DEFAULT_DAILY_ENERGY_MIN,
+    CONF_DAILY_ENERGY_HOUR: DEFAULT_DAILY_ENERGY_HOUR,
 }
 
 

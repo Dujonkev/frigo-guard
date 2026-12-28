@@ -50,6 +50,8 @@ Pour un congélateur, les seuils proposés sont -15 °C et -12 °C. Tout se règ
 | `binary_sensor` **Risque de gel** | Frigo resté à 0 °C ou moins pendant 20 min |
 | `switch` **Pause** | Fait taire les alertes pendant une heure, puis s'éteint tout seul |
 | `binary_sensor` **Porte oubliée**, `sensor` **Ouvertures aujourd'hui** et **Pile du capteur de porte** | Avec un capteur de porte |
+| `sensor` **Puissance** | Puissance instantanée en W (si un capteur de puissance est choisi) |
+| `sensor` **Consommation du jour** et `binary_sensor` **Consommation du jour faible** | Énergie journalière en kWh (remise à zéro à minuit) et alerte si elle reste sous le seuil à partir de l'heure choisie (20 h par défaut) |
 
 L'humidité et la pile sont trouvées toutes seules quand elles viennent du même appareil que la température. Sinon, choisis-les dans **Configurer**.
 
@@ -85,7 +87,7 @@ Avec plusieurs appareils, choisis le bon dans l'éditeur de la carte.
 
 ## 🇬🇧 English
 
-Frigo Guard watches a fridge or freezer using any temperature sensor you already have. It tracks how long and how fast the appliance has been warming up, ignores short door openings, and warns you when the sensor itself goes silent. It also shows humidity and sensor battery (found automatically), a 24-hour average with a thermostat hint, the time left before it gets too warm, a pause switch for cooking, and comes with its own dashboard card. Fully local, configured from the UI, English and French. It does not tell you whether food is still safe to eat.
+Frigo Guard watches a fridge or freezer using any temperature sensor you already have. It tracks how long and how fast the appliance has been warming up, ignores short door openings, and warns you when the sensor itself goes silent. It also shows humidity and sensor battery (found automatically), optional instantaneous power (W) and daily energy (kWh) with a low daily consumption alert, a 24-hour average with a thermostat hint, the time left before it gets too warm, a pause switch for cooking, and comes with its own dashboard card. Fully local, configured from the UI, English and French. It does not tell you whether food is still safe to eat.
 
 ## Licence
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import deque
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
@@ -100,6 +100,70 @@ class DayHistory:
     def curve(self) -> list[list[Any]]:
         """Une moyenne par heure, pour la carte."""
         return [[hour, round(data[0] / data[1], 1)] for hour, data in sorted(self.hours.items())]
+
+
+@dataclass(slots=True)
+class DailyEnergyTracker:
+    """Suit la consommation journalière (compteur remis à zéro à minuit)."""
+
+    minimum: float
+    check_hour: int
+    day: str | None = None
+    today_energy: float | None = None
+    yesterday: float | None = None
+    yesterday_checked: bool = False
+
+    def update(self, energy: float | None, local_now: datetime) -> None:
+        """Met à jour le suivi avec le relevé du jour (en kWh)."""
+        today = local_now.date().isoformat()
+        if self.day is None:
+            self.day = today
+        elif today != self.day:
+            previous = date.fromisoformat(self.day)
+            if (local_now.date() - previous).days == 1 and self.yesterday_checked:
+                self.yesterday = self.today_energy
+            else:
+                self.yesterday = None
+            self.day = today
+            self.today_energy = None
+            self.yesterday_checked = False
+
+        if energy is None:
+            return
+        self.today_energy = energy
+        if local_now.hour >= self.check_hour:
+            self.yesterday_checked = True
+
+    def is_low(self, energy: float | None, local_now: datetime) -> bool | None:
+        """Vrai si la consommation du jour est trop basse ; None sans mesure."""
+        if energy is None:
+            return None
+        if self.minimum <= 0:
+            return False
+        if energy >= self.minimum:
+            return False
+        if local_now.hour >= self.check_hour:
+            return True
+        # Avant l'heure de vérification : on garde l'alerte si la veille était déjà trop basse.
+        return self.yesterday is not None and self.yesterday < self.minimum
+
+    def dump(self) -> dict[str, Any]:
+        """État du suivi à garder pendant un redémarrage."""
+        return {
+            "day": self.day,
+            "today_energy": self.today_energy,
+            "yesterday": self.yesterday,
+            "yesterday_checked": self.yesterday_checked,
+        }
+
+    def load(self, data: dict[str, Any] | None) -> None:
+        """Reprend le suivi enregistré."""
+        if not data:
+            return
+        self.day = data.get("day")
+        self.today_energy = data.get("today_energy")
+        self.yesterday = data.get("yesterday")
+        self.yesterday_checked = bool(data.get("yesterday_checked", False))
 
 
 @dataclass(slots=True)

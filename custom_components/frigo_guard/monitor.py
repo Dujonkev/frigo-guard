@@ -14,18 +14,23 @@ from homeassistant.const import (
     STATE_ON,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
+    UnitOfEnergy,
+    UnitOfPower,
     UnitOfTemperature,
 )
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, State, callback
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
-from homeassistant.util.unit_conversion import TemperatureConverter
+from homeassistant.util.unit_conversion import EnergyConverter, PowerConverter, TemperatureConverter
 
 from .const import (
     CONF_BATTERY,
     CONF_BATTERY_MIN,
     CONF_CRITICAL,
+    CONF_DAILY_ENERGY,
+    CONF_DAILY_ENERGY_HOUR,
+    CONF_DAILY_ENERGY_MIN,
     CONF_DANGER,
     CONF_DELAY,
     CONF_DOOR,
@@ -34,16 +39,19 @@ from .const import (
     CONF_HUMIDITY_MAX,
     CONF_KIND,
     CONF_PAUSE,
+    CONF_POWER,
     CONF_SENSOR,
     CONF_SILENT,
     CONF_WARN,
     DEFAULT_BATTERY_MIN,
+    DEFAULT_DAILY_ENERGY_HOUR,
+    DEFAULT_DAILY_ENERGY_MIN,
     DEFAULT_HUMIDITY_MAX,
     DEFAULT_PAUSE,
     DOMAIN,
     TOO_COLD_AVERAGE,
 )
-from .model import ColdModel, Settings
+from .model import ColdModel, DailyEnergyTracker, Settings
 from .sources import Battery, chosen_battery, find_battery, find_humidity
 
 TICK = timedelta(minutes=1)
@@ -80,6 +88,16 @@ class FrigoMonitor:
         self.pause_time = timedelta(minutes=options.get(CONF_PAUSE, DEFAULT_PAUSE))
         self.humidity_max: float = options.get(CONF_HUMIDITY_MAX, DEFAULT_HUMIDITY_MAX)
         self.battery_min: float = options.get(CONF_BATTERY_MIN, DEFAULT_BATTERY_MIN)
+        self.power_sensor: str | None = options.get(CONF_POWER)
+        self.daily_energy_sensor: str | None = options.get(CONF_DAILY_ENERGY)
+        self.daily_energy_min: float = options.get(CONF_DAILY_ENERGY_MIN, DEFAULT_DAILY_ENERGY_MIN)
+        self.daily_energy_check_hour: int = int(
+            options.get(CONF_DAILY_ENERGY_HOUR, DEFAULT_DAILY_ENERGY_HOUR)
+        )
+        self.energy_tracker = DailyEnergyTracker(
+            minimum=self.daily_energy_min,
+            check_hour=self.daily_energy_check_hour,
+        )
         self.humidity_sensor = options.get(CONF_HUMIDITY) or find_humidity(hass, self.sensor)
         self.battery: Battery | None = (
             chosen_battery(hass, options[CONF_BATTERY])
@@ -114,9 +132,17 @@ class FrigoMonitor:
             self.model.history.hours = data.get("history", {})
             if data.get("door_day") == self._door_day:
                 self.door_count = data.get("door_count", 0)
+            self.energy_tracker.load(data.get("daily_energy"))
         self.refresh()
         others = [battery.entity_id for battery in self.batteries.values()]
-        watched = {self.sensor, self.door, self.humidity_sensor, *others} - {None}
+        watched = {
+            self.sensor,
+            self.door,
+            self.humidity_sensor,
+            self.power_sensor,
+            self.daily_energy_sensor,
+            *others,
+        } - {None}
         self.entry.async_on_unload(
             async_track_state_change_event(self.hass, watched, self._on_change)
         )
@@ -162,7 +188,12 @@ class FrigoMonitor:
             self.humid_since = self.humid_since or now
         else:
             self.humid_since = None
-        episode = self.model.dump() | {"door_count": self.door_count}
+        if self.daily_energy_sensor:
+            self.energy_tracker.update(self.daily_energy, dt_util.now())
+        episode = self.model.dump() | {
+            "door_count": self.door_count,
+            "daily_energy": self.energy_tracker.dump() if self.daily_energy_sensor else None,
+        }
         if episode != self._saved or now - self._saved_at >= SAVE_INTERVAL:
             self._saved, self._saved_at = episode, now
             self._store.async_delay_save(self._dump, 5)
@@ -174,6 +205,7 @@ class FrigoMonitor:
             "history": self.model.history.hours,
             "door_day": self._door_day,
             "door_count": self.door_count,
+            "daily_energy": self.energy_tracker.dump() if self.daily_energy_sensor else None,
         }
 
     def _roll_day(self) -> None:
@@ -241,3 +273,38 @@ class FrigoMonitor:
         if state is None or state.state in (STATE_UNKNOWN, STATE_UNAVAILABLE):
             return None
         return state.state == STATE_ON and dt_util.utcnow() - state.last_changed >= self.door_delay
+
+    @property
+    def power(self) -> float | None:
+        """Puissance instantanée en watts."""
+        if not self.power_sensor:
+            return None
+        state = self.hass.states.get(self.power_sensor)
+        value = _number(state)
+        if state is None or value is None:
+            return None
+        unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT, UnitOfPower.WATT)
+        if unit != UnitOfPower.WATT and unit in PowerConverter.VALID_UNITS:
+            value = PowerConverter.convert(value, unit, UnitOfPower.WATT)
+        return value
+
+    @property
+    def daily_energy(self) -> float | None:
+        """Énergie consommée aujourd'hui en kWh."""
+        if not self.daily_energy_sensor:
+            return None
+        state = self.hass.states.get(self.daily_energy_sensor)
+        value = _number(state)
+        if state is None or value is None:
+            return None
+        unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT, UnitOfEnergy.KILO_WATT_HOUR)
+        if unit != UnitOfEnergy.KILO_WATT_HOUR and unit in EnergyConverter.VALID_UNITS:
+            value = EnergyConverter.convert(value, unit, UnitOfEnergy.KILO_WATT_HOUR)
+        return value
+
+    @property
+    def energy_low(self) -> bool | None:
+        """Vrai si la consommation du jour est trop basse."""
+        if not self.daily_energy_sensor:
+            return None
+        return self.energy_tracker.is_low(self.daily_energy, dt_util.now())

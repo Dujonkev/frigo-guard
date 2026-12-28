@@ -42,6 +42,12 @@
       "door_openings": {
         "default": "mdi:door"
       },
+      "power": {
+        "default": "mdi:flash"
+      },
+      "daily_energy": {
+        "default": "mdi:meter-electric-outline"
+      },
       "battery": {
         "default": "mdi:battery",
         "state": {
@@ -88,6 +94,12 @@
         "default": "mdi:water-percent",
         "state": {
           "on": "mdi:water-percent-alert"
+        }
+      },
+      "low_daily_energy": {
+        "default": "mdi:power-plug-outline",
+        "state": {
+          "on": "mdi:power-plug-off"
         }
       }
     },

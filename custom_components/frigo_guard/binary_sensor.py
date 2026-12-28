@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
@@ -28,6 +30,8 @@ async def async_setup_entry(
         entities.append(HumidityHigh(monitor))
     if monitor.batteries:
         entities.append(BatteryLow(monitor))
+    if monitor.daily_energy_sensor:
+        entities.append(LowDailyEnergy(monitor))
     async_add_entities(entities)
 
 
@@ -124,3 +128,27 @@ class BatteryLow(FrigoGuardEntity, BinarySensorEntity):
         """Valeur de chaque pile."""
         hass = self.monitor.hass
         return {name: battery.value(hass) for name, battery in self.monitor.batteries.items()}
+
+
+class LowDailyEnergy(FrigoGuardEntity, BinarySensorEntity):
+    """Allumée quand la consommation du jour est anormalement basse."""
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+
+    def __init__(self, monitor: FrigoMonitor) -> None:
+        super().__init__(monitor, "low_daily_energy")
+
+    @property
+    def is_on(self) -> bool | None:
+        """Consommation sous le seuil après l'heure de vérification."""
+        return self.monitor.energy_low
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Détails de la vérification journalière."""
+        return {
+            "daily_energy": self.monitor.daily_energy,
+            "threshold": self.monitor.daily_energy_min,
+            "check_hour": self.monitor.daily_energy_check_hour,
+            "yesterday": self.monitor.energy_tracker.yesterday,
+        }

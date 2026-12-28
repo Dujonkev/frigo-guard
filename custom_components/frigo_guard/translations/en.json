@@ -10,12 +10,16 @@
           "temperature_sensor": "Temperature sensor",
           "door_sensor": "Door sensor (optional)",
           "humidity_sensor": "Humidity sensor (optional)",
-          "battery_sensor": "Sensor battery (optional)"
+          "battery_sensor": "Sensor battery (optional)",
+          "power_sensor": "Power sensor (optional)",
+          "daily_energy_sensor": "Daily energy sensor (optional)"
         },
         "data_description": {
           "door_sensor": "Adds an alert when the door is left open.",
           "humidity_sensor": "Leave empty: the one from the temperature sensor is found automatically.",
-          "battery_sensor": "Leave empty: it is found automatically."
+          "battery_sensor": "Leave empty: it is found automatically.",
+          "power_sensor": "Smart plug instantaneous power (W), shown on the card.",
+          "daily_energy_sensor": "Daily energy sensor (kWh) that resets at midnight, used for the low-consumption alert."
         }
       },
       "thresholds": {
@@ -30,7 +34,9 @@
           "door_minutes": "Door left open after",
           "pause_minutes": "Pause length",
           "humidity_max": "High humidity from",
-          "battery_level": "Low battery below"
+          "battery_level": "Low battery below",
+          "daily_energy_min": "Low daily energy below",
+          "daily_energy_check_hour": "Check daily energy from"
         },
         "data_description": {
           "warn_temperature": "A fridge should stay around 4 °C, a freezer around -18 °C.",
@@ -41,7 +47,9 @@
           "door_minutes": "Only used with a door sensor.",
           "pause_minutes": "While you cook or put groceries away, the \"Pause\" switch mutes alerts for this long. The critical status always gets through.",
           "humidity_max": "Alerts when it stays above for an hour.",
-          "battery_level": "For batteries given as a percentage."
+          "battery_level": "For batteries given as a percentage.",
+          "daily_energy_min": "Only used with a daily energy sensor. Set to 0 to disable the alert.",
+          "daily_energy_check_hour": "Hour of the day from which low daily consumption is checked (avoids false alerts after midnight reset)."
         }
       }
     },
@@ -68,9 +76,13 @@
           "door_minutes": "Door left open after",
           "humidity_sensor": "Humidity sensor (optional)",
           "battery_sensor": "Sensor battery (optional)",
+          "power_sensor": "Power sensor (optional)",
+          "daily_energy_sensor": "Daily energy sensor (optional)",
           "pause_minutes": "Pause length",
           "humidity_max": "High humidity from",
-          "battery_level": "Low battery below"
+          "battery_level": "Low battery below",
+          "daily_energy_min": "Low daily energy below",
+          "daily_energy_check_hour": "Check daily energy from"
         },
         "data_description": {
           "door_sensor": "Adds an alert when the door is left open.",
@@ -82,9 +94,13 @@
           "door_minutes": "Only used with a door sensor.",
           "humidity_sensor": "Leave empty: the one from the temperature sensor is found automatically.",
           "battery_sensor": "Leave empty: it is found automatically.",
+          "power_sensor": "Smart plug instantaneous power (W), shown on the card.",
+          "daily_energy_sensor": "Daily energy sensor (kWh) that resets at midnight, used for the low-consumption alert.",
           "pause_minutes": "While you cook or put groceries away, the \"Pause\" switch mutes alerts for this long. The critical status always gets through.",
           "humidity_max": "Alerts when it stays above for an hour.",
-          "battery_level": "For batteries given as a percentage."
+          "battery_level": "For batteries given as a percentage.",
+          "daily_energy_min": "Only used with a daily energy sensor. Set to 0 to disable the alert.",
+          "daily_energy_check_hour": "Hour of the day from which low daily consumption is checked (avoids false alerts after midnight reset)."
         }
       }
     },
@@ -139,6 +155,12 @@
         "name": "Openings today",
         "unit_of_measurement": "openings"
       },
+      "power": {
+        "name": "Power"
+      },
+      "daily_energy": {
+        "name": "Daily energy"
+      },
       "battery": {
         "name": "Sensor battery",
         "state": {
@@ -183,6 +205,9 @@
       },
       "battery_low": {
         "name": "Low battery"
+      },
+      "low_daily_energy": {
+        "name": "Low daily energy"
       }
     },
     "switch": {

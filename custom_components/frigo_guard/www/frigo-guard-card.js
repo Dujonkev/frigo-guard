@@ -233,6 +233,8 @@ class FrigoGuardCard extends DjCard {
     warmer: ["Trop froid en moyenne : tu peux remonter un peu le thermostat.", "Too cold on average: you can turn the thermostat up a little."],
     freeze: ["0 °C ou moins : les aliments risquent de geler.", "0 °C or below: food may freeze."], wet: ["Humidité haute depuis une heure : vérifie le joint et les plats chauds.", "High humidity for an hour: check the seal and hot dishes."],
     door: ["La porte est restée ouverte.", "The door was left open."], change: ["Pile faible : pense à la changer.", "Low battery: time to replace it."],
+    power: ["puissance", "power"], energy: ["conso du jour", "today's energy"],
+    lowEnergy: ["Consommation du jour trop basse : vérifie la prise ou le compresseur.", "Today's energy use is too low: check the plug or compressor."],
     last: ["Dernier réchauffement", "Last warm-up"], peak: ["pic à", "peak"], soon: ["La courbe apparaîtra dans quelques heures.", "The chart will appear in a few hours."],
   };
   static css = `.chart{display:block;width:100%;height:96px;overflow:visible}.chart text{font-size:10px;fill:var(--secondary-text-color)}.soft{font-size:14px;color:var(--secondary-text-color)}.hero .btn{flex:none}.big{white-space:nowrap}`;
@@ -242,9 +244,10 @@ class FrigoGuardCard extends DjCard {
     const at = (n) => this.attr("sensor.status", n), temp = at("temperature"), trend = this.num("sensor.trend");
     const device = this._hass.devices?.[this._device], paused = this.on("switch.pause"), until = this.attr("switch.pause", "until");
     const over = this.num("sensor.time_over"), left = this.num("sensor.time_to_danger"), advice = this.val("sensor.advice");
-    const low = this.on("binary_sensor.battery_low"), inc = this.ok("sensor.last_incident");
+    const low = this.on("binary_sensor.battery_low"), lowEnergy = this.on("binary_sensor.low_daily_energy"), inc = this.ok("sensor.last_incident");
     const notes = [
       this.on("binary_sensor.door_left_open") && ["door-open", "door", "bad"], this.on("binary_sensor.freeze_risk") && ["snowflake-alert", "freeze", "bad"],
+      lowEnergy && ["power-plug-off", "lowEnergy", "bad"],
       this.on("binary_sensor.humidity_high") && ["water-percent-alert", "wet", ""], low && ["battery-alert-variant-outline", "change", ""],
       advice === "too_warm" && ["thermostat", "colder", ""], advice === "too_cold" && ["thermostat", "warmer", ""],
     ].filter(Boolean);
@@ -257,6 +260,8 @@ class FrigoGuardCard extends DjCard {
         <div class="tiles">${trend != null ? this.tile(trend > 0.2 ? "trending-up" : trend < -0.2 ? "trending-down" : "trending-neutral", `${trend > 0 ? "+" : ""}${this.fmt(trend, 1)} °C`, this.t("trend"), "sensor.trend", trend > 0.2 && over > 0 ? "warn" : "") : ""}
           ${left != null ? this.tile("timer-sand", this.minutes(left), this.t("left"), "sensor.time_to_danger", "warn") : ""}
           ${this.ok("sensor.humidity") ? this.tile("water-percent", `${this.fmt(this.num("sensor.humidity"))} %`, this.t("hum"), "sensor.humidity") : ""}
+          ${this.ok("sensor.power") ? this.tile("flash", `${this.fmt(this.num("sensor.power"), 1)} W`, this.t("power"), "sensor.power") : ""}
+          ${this.ok("sensor.daily_energy") ? this.tile("meter-electric-outline", `${this.fmt(this.num("sensor.daily_energy"), 2)} kWh`, this.t("energy"), "sensor.daily_energy", lowEnergy ? "bad" : "") : ""}
           ${battery("sensor.battery", "bat")}${battery("sensor.door_battery", "batDoor")}
           ${this.ok("sensor.door_openings") ? this.tile("door", this.fmt(this.num("sensor.door_openings")), this.t("doors"), "sensor.door_openings") : ""}</div>
         <div class="h"><span>${esc(this.t("curve"))}</span>${this.num("sensor.average") != null ? `<small>${esc(this.t("avg"))} ${this.fmt(this.num("sensor.average"), 1)} °C</small>` : ""}</div>
@@ -283,5 +288,5 @@ class FrigoGuardCard extends DjCard {
     if (what === "pause") this.call("switch", "toggle", {}, { entity_id: this.id("switch.pause") });
   }
 }
-register("frigo-guard-card", FrigoGuardCard, "Frigo Guard", "Température, courbe des 24 heures, alertes, humidité et pile.", "frigo-guard");
+register("frigo-guard-card", FrigoGuardCard, "Frigo Guard", "Température, courbe des 24 heures, alertes, humidité, pile et énergie.", "frigo-guard");
 })();

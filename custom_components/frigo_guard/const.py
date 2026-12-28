@@ -21,6 +21,10 @@ CONF_BATTERY = "battery_sensor"
 CONF_PAUSE = "pause_minutes"
 CONF_HUMIDITY_MAX = "humidity_max"
 CONF_BATTERY_MIN = "battery_level"
+CONF_POWER = "power_sensor"
+CONF_DAILY_ENERGY = "daily_energy_sensor"
+CONF_DAILY_ENERGY_MIN = "daily_energy_min"
+CONF_DAILY_ENERGY_HOUR = "daily_energy_check_hour"
 
 KIND_FRIDGE = "fridge"
 KIND_FREEZER = "freezer"
@@ -34,6 +38,8 @@ DEFAULT_DOOR_DELAY = 3
 DEFAULT_PAUSE = 60
 DEFAULT_HUMIDITY_MAX = 85
 DEFAULT_BATTERY_MIN = 20
+DEFAULT_DAILY_ENERGY_MIN = 0.3
+DEFAULT_DAILY_ENERGY_HOUR = 20
 
 # En dessous de cette moyenne sur 24 h, l'appareil est réglé trop froid (°C).
 TOO_COLD_AVERAGE = {KIND_FRIDGE: 1.0, KIND_FREEZER: -24.0}
