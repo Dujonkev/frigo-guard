@@ -258,7 +258,7 @@ class FrigoGuardCard extends DjCard {
         <button class="pill" data-more="${esc(this.id("sensor.status"))}">${esc(this.show("sensor.status"))}</button></div>
         <div class="row"><span class="big grow">${temp == null ? "—" : `${this.fmt(temp, 1)} °C`}</span>${this.id("switch.pause") ? this.btn("pause", paused ? "bell-ring-outline" : "pause", this.t(paused ? "resume" : "pause"), paused ? "on" : "") : ""}</div></div>
       <div class="in">${notes.map(([i, k, c]) => `<div class="note ${c}">${icon(i)}<span>${esc(this.t(k))}</span></div>`).join("")}
-        <div class="tiles">${trend != null ? this.tile(trend > 0.2 ? "trending-up" : trend < -0.2 ? "trending-down" : "trending-neutral", `${trend > 0 ? "+" : ""}${this.fmt(trend, 1)} °C`, this.t("trend"), "sensor.trend", trend > 0.2 && over > 0 ? "warn" : "") : ""}
+        <div class="tiles">${trend != null ? this.tile(trend > 0.2 ? "thermometer-chevron-up" : trend < -0.2 ? "thermometer-chevron-down" : "thermometer-check", `${trend > 0 ? "+" : ""}${this.fmt(trend, 1)} °C`, this.t("trend"), "sensor.trend", trend > 0.2 && over > 0 ? "warn" : "") : ""}
           ${left != null ? this.tile("timer-sand", this.minutes(left), this.t("left"), "sensor.time_to_danger", "warn") : ""}
           ${this.ok("sensor.humidity") ? this.tile("water-percent", `${this.fmt(this.num("sensor.humidity"))} %`, this.t("hum"), "sensor.humidity") : ""}
           ${this.ok("sensor.power") ? this.tile("flash", `${this.fmt(this.num("sensor.power"), 1)} W`, this.t("power"), "sensor.power") : ""}
