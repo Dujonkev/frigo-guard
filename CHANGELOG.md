@@ -1,5 +1,11 @@
 # Journal des versions
 
+## 1.2.1
+
+- **Carte** : icônes de thermomètre fiables pour la tendance (hausse, baisse, stable).
+- **Carte** : affichage adapté aux écrans étroits et au mobile.
+- **Blueprint** : version minimale de Home Assistant déclarée (`min_version`).
+
 ## 1.2.0
 
 - **Puissance instantanée (W) et énergie journalière (kWh)** : capteurs facultatifs (prise connectée) affichés sur la carte `custom:frigo-guard-card` uniquement lorsqu'ils sont configurés.
